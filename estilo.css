@@ -1,0 +1,32 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #111418; color: #f2f4f7; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 440px; margin: 0 auto; padding: 20px 16px 40px; }
+h1 { font-size: 22px; margin: 0 0 8px; }
+h2 { font-size: 14px; color: #9aa4b2; margin: 22px 0 6px; font-weight: 500; }
+button, input, .boton { font: inherit; border-radius: 12px; padding: 12px; border: 1px solid #2c333d; background: #1d232b; color: #f2f4f7; }
+button, .boton { cursor: pointer; }
+.principal { background: #2dd4bf; border-color: #2dd4bf; color: #04342c; font-weight: 600; }
+input { width: 100%; margin: 4px 0; }
+.ancho { display: block; width: 100%; margin-top: 10px; text-align: center; }
+.fila { display: flex; gap: 8px; align-items: center; }
+.fila > * { flex: 1; }
+.fila > .fijo { flex: 0 0 auto; }
+.nota { color: #9aa4b2; font-size: 13px; }
+.error { color: #fca5a5; font-size: 14px; min-height: 21px; }
+.grande { font-size: 40px; font-weight: 600; }
+.caja { flex: 1; border-radius: 14px; padding: 10px 12px; font-size: 13px; }
+.caja strong { display: block; font-size: 20px; }
+.entra { background: #12352a; color: #6ee7b7; }
+.sale { background: #3a1c1f; color: #fca5a5; }
+.aviso { background: #3b2f10; color: #fcd34d; border-radius: 12px; padding: 12px; margin-top: 14px; font-size: 14px; }
+.mov { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #232a33; border-radius: 0; padding: 10px 0; }
+.mov span:last-child { white-space: nowrap; }
+.barra { height: 8px; border-radius: 4px; background: #2dd4bf; }
+progress { width: 100%; height: 8px; accent-color: #2dd4bf; }
+.rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rejilla button { font-size: 13px; padding: 12px 4px; overflow-wrap: anywhere; }
+.importe { font-size: 32px; text-align: center; }
+input[type=file] { display: none; }
+.centro { text-align: center; }
+.pegado { margin-bottom: 0; }
+.positivo { color: #6ee7b7; }
