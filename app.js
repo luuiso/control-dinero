@@ -8,7 +8,7 @@ const nuevosDatos = () => ({
   movs: [],
   cats: {
     g: ["Casa", "Compra", "Comer fuera", "Transporte", "Deporte", "Mi gente", "Salud", "Suscripciones", "Ropa", "Viajes", "Otros"],
-    i: ["Nómina", "Extra", "Otros"]
+    i: ["Nómina", "Otros trabajos", "Extra", "Otros"]
   }
 });
 
