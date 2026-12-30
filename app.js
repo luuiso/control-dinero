@@ -4,13 +4,7 @@ const CLAVE = "dinero.caja", META = "dinero.meta", VUELTAS = 600000;
 const app = document.getElementById("app");
 let llave = null, sal = null, datos = null, mes = hoy().slice(0, 7), salida = 0;
 
-const nuevosDatos = () => ({
-  movs: [],
-  cats: {
-    g: ["Casa", "Compra", "Comer fuera", "Transporte", "Deporte", "Mi gente", "Salud", "Suscripciones", "Ropa", "Viajes", "Otros"],
-    i: ["Nómina", "Otros trabajos", "Extra", "Otros"]
-  }
-});
+const nuevosDatos = () => ({ movs: [] });
 
 function hoy() {
   const d = new Date();
@@ -109,38 +103,45 @@ function entrar() {
   };
 }
 
+const concepto = m => m.concepto || [m.cat, m.nota].filter(Boolean).join(" · ");
+
 function inicio() {
   const delMes = datos.movs.filter(m => m.fecha.startsWith(mes))
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
   const suma = t => delMes.filter(m => m.tipo === t).reduce((s, m) => s + m.centimos, 0);
   const entra = suma("i"), sale = suma("g");
   const porCat = {};
-  delMes.filter(m => m.tipo === "g").forEach(m => { porCat[m.cat] = (porCat[m.cat] || 0) + m.centimos; });
-  const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+  delMes.filter(m => m.tipo === "g").forEach(m => {
+    const c = concepto(m), k = c.toLocaleLowerCase("es");
+    porCat[k] = [c, (porCat[k]?.[1] || 0) + m.centimos];
+  });
+  const cats = Object.values(porCat).sort((a, b) => b[1] - a[1]);
   const nombre = new Date(mes + "-15").toLocaleDateString("es-ES", { month: "long", year: "numeric" });
   const m = meta();
   const avisar = m.pendiente && (!m.copia || Date.now() - m.copia > 86400000);
 
-  pintar(`<div class="fila"><button class="fijo" id="antes" aria-label="Mes anterior">‹</button>
-    <div class="centro">${esc(nombre)}</div>
-    <button class="fijo" id="despues" aria-label="Mes siguiente">›</button></div>
-    <p class="nota pegado">Te queda este mes</p><div class="grande">${eur(entra - sale)}</div>
+  pintar(`<div class="fila"><h1>Mi dinero</h1><button class="fijo" id="puntos" aria-label="Opciones" aria-expanded="false">⋮</button></div>
+    <div class="menu" id="menu" hidden><button class="ancho" id="copia">Hacer copia</button>
+    <button class="ancho" id="recuperar">Recuperar copia</button>
+    <p class="nota">${m.copia ? "Última copia: " + new Date(m.copia).toLocaleString("es-ES") : "Todavía no has hecho ninguna copia."}</p>
+    <button class="ancho sale" id="reset">Borrar todo y empezar de cero</button></div>
+    <p class="nota pegado">Te queda en ${esc(nombre)}</p><div class="grande">${eur(entra - sale)}</div>
     <div class="fila"><div class="caja entra">Ingresado<strong>${eur(entra)}</strong></div>
     <div class="caja sale">Gastado<strong>${eur(sale)}</strong></div></div>
     <button class="principal ancho" id="apuntar">+ Apuntar</button>
+    <button class="ancho" id="salir">Bloquear</button>${ERROR}
     ${avisar ? '<div class="aviso">Tienes apuntes sin copiar. Haz una copia.</div>' : ""}
     ${cats.length ? "<h2>En qué se va</h2>" + cats.map(([c, v]) =>
       `<div class="fila"><span>${esc(c)}</span><span class="fijo">${eur(v)}</span></div><progress max="${sale}" value="${v}"></progress>`).join("") : ""}
     <h2>Apuntes</h2>
     ${delMes.length ? delMes.map(x => `<button class="mov" data-id="${x.id}">
-      <span>${esc(x.cat)}${x.nota ? " · " + esc(x.nota) : ""}<br><small class="nota">${x.fecha.split("-").reverse().join("/")}</small></span>
+      <span>${esc(concepto(x))}<br><small class="nota">${x.fecha.split("-").reverse().join("/")}</small></span>
       <span class="${x.tipo === "i" ? "positivo" : ""}">${x.tipo === "i" ? "+" : "−"}${eur(x.centimos)}</span></button>`).join("")
       : '<p class="nota">Nada apuntado este mes.</p>'}
-    <h2>Copia de seguridad</h2>
-    <p class="nota">${m.copia ? "Última copia: " + new Date(m.copia).toLocaleString("es-ES") : "Todavía no has hecho ninguna."}</p>
-    ${ERROR}<button class="ancho" id="copia">Hacer copia</button>
-    <button class="ancho" id="recuperar">Recuperar copia</button>
-    <button class="ancho" id="salir">Bloquear</button>`);
+    <h2>Cambiar de mes</h2>
+    <div class="fila"><button class="fijo" id="antes" aria-label="Mes anterior">‹</button>
+    <div class="centro">${esc(nombre)}</div>
+    <button class="fijo" id="despues" aria-label="Mes siguiente">›</button></div>`);
 
   const mover = n => {
     const d = new Date(mes + "-15T12:00:00Z");
@@ -154,45 +155,45 @@ function inicio() {
   $("copia").onclick = hacerCopia;
   $("recuperar").onclick = () => recuperar(inicio);
   $("salir").onclick = bloquear;
+  $("puntos").onclick = () => {
+    $("menu").hidden = !$("menu").hidden;
+    $("puntos").setAttribute("aria-expanded", String(!$("menu").hidden));
+  };
+  $("reset").onclick = () => {
+    if (!confirm("Se borrarán TODOS los datos y la contraseña de este móvil. No se puede deshacer sin una copia. ¿Seguir?")) return;
+    localStorage.removeItem(CLAVE);
+    localStorage.removeItem(META);
+    mes = hoy().slice(0, 7);
+    bloquear();
+  };
   app.querySelectorAll(".mov").forEach(b => {
     b.onclick = () => formulario(datos.movs.find(x => x.id === Number(b.dataset.id)));
   });
 }
 
 function formulario(original) {
-  const f = original ? { ...original, importe: (original.centimos / 100).toFixed(2).replace(".", ",") }
-    : { tipo: "g", cat: datos.cats.g[0], fecha: hoy(), nota: "", importe: "" };
+  const f = original ? { tipo: original.tipo, fecha: original.fecha, concepto: concepto(original), importe: (original.centimos / 100).toFixed(2).replace(".", ",") }
+    : { tipo: "g", fecha: hoy(), concepto: "", importe: "" };
   const dibujar = () => {
-    if (!datos.cats[f.tipo].includes(f.cat)) f.cat = datos.cats[f.tipo][0];
     pintar(`<div class="fila"><button class="fijo" id="volver" aria-label="Volver">‹</button>
       <button id="g" class="${f.tipo === "g" ? "principal" : ""}">Gasto</button>
       <button id="i" class="${f.tipo === "i" ? "principal" : ""}">Ingreso</button></div>
-      <input class="importe" id="importe" inputmode="decimal" placeholder="0,00 €" aria-label="Importe" value="${esc(f.importe)}">${ERROR}
-      <div class="rejilla">${datos.cats[f.tipo].map((c, n) =>
-        `<button data-n="${n}" class="${c === f.cat ? "principal" : ""}">${esc(c)}</button>`).join("")}</div>
-      <div class="fila"><input id="nueva" placeholder="Nueva categoría" maxlength="20"><button class="fijo" id="crear">Crear</button></div>
-      <input type="date" id="fecha" aria-label="Fecha" value="${esc(f.fecha)}">
-      <input id="nota" placeholder="Nota (opcional)" maxlength="60" value="${esc(f.nota)}">
+      <input class="importe" id="importe" inputmode="decimal" placeholder="0,00 €" aria-label="Importe" value="${esc(f.importe)}">
+      <input id="concepto" placeholder="¿De qué es?" aria-label="Concepto" maxlength="60" value="${esc(f.concepto)}">
+      <input type="date" id="fecha" aria-label="Fecha" value="${esc(f.fecha)}">${ERROR}
       <button class="principal ancho" id="ok">Guardar</button>
       ${original ? '<button class="ancho sale" id="borrar">Borrar apunte</button>' : ""}`);
-    ["importe", "fecha", "nota"].forEach(k => { $(k).oninput = e => { f[k] = e.target.value; fallo(""); }; });
+    ["importe", "concepto", "fecha"].forEach(k => { $(k).oninput = e => { f[k] = e.target.value; fallo(""); }; });
     $("volver").onclick = inicio;
     $("g").onclick = () => { f.tipo = "g"; dibujar(); };
     $("i").onclick = () => { f.tipo = "i"; dibujar(); };
-    app.querySelectorAll("[data-n]").forEach(b => { b.onclick = () => { f.cat = datos.cats[f.tipo][b.dataset.n]; dibujar(); }; });
-    $("crear").onclick = async () => {
-      const n = $("nueva").value.trim();
-      if (!n) return fallo("Escribe el nombre de la categoría.");
-      if (!datos.cats[f.tipo].includes(n)) { datos.cats[f.tipo].push(n); await cambiar(); }
-      f.cat = n;
-      dibujar();
-    };
     $("ok").onclick = async () => {
       const t = f.importe.trim().replace(",", ".");
       if (!/^\d{1,9}(\.\d{1,2})?$/.test(t) || !(Number(t) > 0)) return fallo("Escribe un importe válido, por ejemplo 12,50.");
+      if (!f.concepto.trim()) return fallo("Escribe de qué es.");
       if (!f.fecha) return fallo("Elige una fecha.");
       $("ok").disabled = true;
-      const mov = { id: original ? original.id : Date.now(), tipo: f.tipo, cat: f.cat, fecha: f.fecha, nota: f.nota.trim(), centimos: Math.round(Number(t) * 100) };
+      const mov = { id: original ? original.id : Date.now(), tipo: f.tipo, concepto: f.concepto.trim(), fecha: f.fecha, centimos: Math.round(Number(t) * 100) };
       datos.movs = datos.movs.filter(x => x.id !== mov.id).concat(mov);
       await cambiar();
       mes = mov.fecha.slice(0, 7);
@@ -253,7 +254,7 @@ function recuperar(volver) {
     try {
       texto = await a.text();
       r = await abrir(texto, $("c").value);
-      if (!Array.isArray(r.d.movs) || !r.d.cats) throw new Error();
+      if (!Array.isArray(r.d.movs) ) throw new Error();
     } catch { return fallo("No se puede abrir: contraseña incorrecta o archivo equivocado."); }
     if (localStorage.getItem(CLAVE) && !confirm("Se sustituirán los datos de este móvil por los de la copia. ¿Seguir?")) return;
     localStorage.setItem(CLAVE, texto);

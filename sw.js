@@ -1,5 +1,5 @@
 // Permite abrir la app sin conexión. Primero intenta la red para recibir cambios.
-const CACHE = "dinero-v1";
+const CACHE = "dinero-v2";
 const FICHEROS = ["./", "index.html", "estilo.css", "app.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
